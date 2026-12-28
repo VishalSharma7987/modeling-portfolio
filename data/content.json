@@ -1,0 +1,175 @@
+{
+  "profile": {
+    "name": "Vishal Sharma",
+    "tagline": "Fashion & Commercial Model",
+    "location": "Dewas, India",
+    "status": "New Face",
+    "email": "vishalq88@gmail.com",
+    "phone": "+91 7987693324",
+    "instagramHandle": "@vishalsharma.model",
+    "instagramUrl": "https://instagram.com/vishalsharma.model",
+    "agency": "Open to representation — currently booking directly",
+    "heroImage": "/images/hero.jpg",
+    "aboutImage": "/images/about.jpg",
+    "bioShort": "Indore-based new face in modeling, bringing a fresh look and strong presence to editorial, commercial, and runway work.",
+    "bioLong": [
+      "Vishal Sharma is a Indore-based model just starting out in the industry. As a new face, he brings a fresh look, a strong presence on camera, and real dedication to every shoot — currently building his portfolio and open to test shoots, castings, and collaborations with photographers, stylists, and brands looking for new talent.",
+      "Available for travel across India and internationally. Comfortable working with photographers, stylists, and creative directors on both studio and location shoots. Fluent in Hindi and English."
+    ],
+    "stats": [
+      {
+        "label": "Height",
+        "value": "5'5\" / 165 cm"
+      },
+      {
+        "label": "Chest",
+        "value": "37 in"
+      },
+      {
+        "label": "Waist",
+        "value": "29 in"
+      },
+      {
+        "label": "Shoe",
+        "value": "9 US "
+      },
+      {
+        "label": "Suit",
+        "value": "38R"
+      },
+      {
+        "label": "Hair",
+        "value": "Black"
+      },
+      {
+        "label": "Eyes",
+        "value": "Black"
+      },
+      {
+        "label": "Build",
+        "value": "Athletic"
+      }
+    ],
+    "specialties": [
+      "Editorial",
+      "Runway",
+      "Commercial",
+      "Beauty",
+      "Lifestyle"
+    ]
+  },
+  "portfolioImages": [
+    {
+      "id": "p1",
+      "src": "/images/portfolio/editorial-1.jpg",
+      "alt": "Editorial look 1",
+      "category": "editorial",
+      "featured": true
+    },
+    {
+      "id": "p2",
+      "src": "/images/portfolio/editorial-2.jpg",
+      "alt": "Editorial look 2",
+      "category": "editorial",
+      "featured": false
+    },
+    {
+      "id": "p3",
+      "src": "/images/portfolio/editorial-3.jpg",
+      "alt": "Editorial look 3",
+      "category": "editorial",
+      "featured": true
+    },
+    {
+      "id": "p4",
+      "src": "/images/portfolio/editorial-4.jpg",
+      "alt": "Editorial look 4",
+      "category": "editorial",
+      "featured": false
+    },
+    {
+      "id": "p5",
+      "src": "/images/portfolio/commercial-1.jpg",
+      "alt": "Commercial look 1",
+      "category": "commercial",
+      "featured": true
+    },
+    {
+      "id": "p6",
+      "src": "/images/portfolio/commercial-2.jpg",
+      "alt": "Commercial look 2",
+      "category": "commercial",
+      "featured": false
+    },
+    {
+      "id": "p7",
+      "src": "/images/portfolio/commercial-3.jpg",
+      "alt": "Commercial look 3",
+      "category": "commercial",
+      "featured": false
+    },
+    {
+      "id": "p8",
+      "src": "/images/portfolio/commercial-4.jpg",
+      "alt": "Commercial look 4",
+      "category": "commercial",
+      "featured": true
+    },
+    {
+      "id": "p9",
+      "src": "/images/portfolio/runway-1.jpg",
+      "alt": "Runway look 1",
+      "category": "runway",
+      "featured": false
+    },
+    {
+      "id": "p10",
+      "src": "/images/portfolio/runway-2.jpg",
+      "alt": "Runway look 2",
+      "category": "runway",
+      "featured": true
+    },
+    {
+      "id": "p11",
+      "src": "/images/portfolio/runway-3.jpg",
+      "alt": "Runway look 3",
+      "category": "runway",
+      "featured": false
+    },
+    {
+      "id": "p12",
+      "src": "/images/portfolio/runway-4.jpg",
+      "alt": "Runway look 4",
+      "category": "runway",
+      "featured": false
+    },
+    {
+      "id": "p13",
+      "src": "/images/portfolio/beauty-1.jpg",
+      "alt": "Beauty look 1",
+      "category": "beauty",
+      "featured": false
+    },
+    {
+      "id": "p14",
+      "src": "/images/portfolio/beauty-2.jpg",
+      "alt": "Beauty look 2",
+      "category": "beauty",
+      "featured": false
+    },
+    {
+      "id": "p15",
+      "src": "/images/portfolio/beauty-3.jpg",
+      "alt": "Beauty look 3",
+      "category": "beauty",
+      "featured": true
+    },
+    {
+      "id": "p16",
+      "src": "/images/portfolio/beauty-4.jpg",
+      "alt": "Beauty look 4",
+      "category": "beauty",
+      "featured": false
+    }
+  ]
+}
