@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
-import { InstagramIcon, MailIcon, PhoneIcon } from "@/components/icons";
+import { InstagramIcon, MailIcon, PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { getContent } from "@/lib/content";
 import { FadeIn, Stagger, StaggerItem } from "@/components/FadeIn";
 
@@ -54,6 +54,25 @@ export default async function ContactPage() {
                     className="text-neutral-900 hover:underline"
                   >
                     {profile.phone}
+                  </a>
+                </div>
+              </div>
+            </StaggerItem>
+
+            <StaggerItem>
+              <div className="flex items-center gap-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-neutral-300">
+                  <WhatsAppIcon className="h-5 w-5 text-neutral-700" />
+                </span>
+                <div>
+                  <p className="text-xs tracking-widest text-neutral-400 uppercase">WhatsApp</p>
+                  <a
+                    href={`https://wa.me/${profile.phone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-neutral-900 hover:underline"
+                  >
+                    Message on WhatsApp
                   </a>
                 </div>
               </div>
