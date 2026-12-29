@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SiteContent, Profile, PortfolioImage } from "@/lib/content";
 import { categories, type CategoryId } from "@/lib/categories";
@@ -51,44 +51,71 @@ function Field({
   );
 }
 
-function SaveButton({ onClick, saving, saved }: { onClick: () => void; saving: boolean; saved: boolean }) {
-  return (
-    <div className="mt-6 flex items-center gap-3">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={saving}
-        className="rounded-md bg-neutral-900 px-6 py-2.5 text-xs tracking-[0.2em] text-white uppercase transition-colors hover:bg-neutral-700 disabled:opacity-60"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
-      {saved && <span className="text-sm text-green-700">Saved ✓</span>}
-    </div>
-  );
-}
-
-async function patchProfile(fields: Partial<Profile>) {
-  const res = await fetch("/api/admin/content", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(fields),
-  });
-  if (!res.ok) throw new Error("Failed to save");
-  return res.json() as Promise<SiteContent>;
-}
-
 export default function AdminDashboard({ initial }: { initial: SiteContent }) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile>(initial.profile);
   const [images, setImages] = useState<PortfolioImage[]>(initial.portfolioImages);
+  const [savedProfile, setSavedProfile] = useState<Profile>(initial.profile);
+  const [savedImages, setSavedImages] = useState<PortfolioImage[]>(initial.portfolioImages);
+  const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const dirty = JSON.stringify(profile) !== JSON.stringify(savedProfile) || JSON.stringify(images) !== JSON.stringify(savedImages);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
 
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
     router.refresh();
   };
 
+  const saveAll = async () => {
+    setSaving(true);
+    setSaveError(null);
+    setJustSaved(false);
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profile),
+      });
+      if (!res.ok) throw new Error("Failed to save profile");
+      const content = (await res.json()) as SiteContent;
+
+      const changedImages = images.filter((img) => {
+        const orig = savedImages.find((o) => o.id === img.id);
+        return orig && JSON.stringify(orig) !== JSON.stringify(img);
+      });
+      for (const img of changedImages) {
+        const patchRes = await fetch("/api/admin/portfolio", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(img),
+        });
+        if (!patchRes.ok) throw new Error("Failed to save a portfolio photo");
+      }
+
+      setProfile(content.profile);
+      setSavedProfile(content.profile);
+      setSavedImages(images);
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 4000);
+    } catch {
+      setSaveError("Something didn't save. Please check your internet and try again.");
+    }
+    setSaving(false);
+  };
+
   return (
-    <div className="min-h-screen bg-neutral-50 pb-24">
+    <div className="min-h-screen bg-neutral-50 pb-28">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-4 sm:px-10">
         <div>
           <p className="font-serif text-lg text-neutral-900">Dashboard</p>
@@ -116,91 +143,88 @@ export default function AdminDashboard({ initial }: { initial: SiteContent }) {
         <PortfolioSection images={images} setImages={setImages} />
         <MediaLibrarySection />
       </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 px-6 py-4 backdrop-blur sm:px-10">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-neutral-600">
+            {saveError
+              ? saveError
+              : dirty
+                ? "You have changes that aren't live yet."
+                : justSaved
+                  ? "All changes are live on your site ✓"
+                  : "Everything is saved."}
+          </p>
+          <button
+            type="button"
+            onClick={saveAll}
+            disabled={!dirty || saving}
+            className="rounded-md bg-neutral-900 px-8 py-3 text-xs tracking-[0.25em] text-white uppercase transition-colors hover:bg-neutral-700 disabled:opacity-40"
+          >
+            {saving ? "Saving…" : "Save All Changes"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
 
 function ProfileSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
-  const [draft, setDraft] = useState(profile);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const save = async () => {
-    setSaving(true);
-    setSaved(false);
-    const content = await patchProfile(draft);
-    setProfile(content.profile);
-    setDraft(content.profile);
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
   return (
     <Section title="Profile & Contact" description="Shown in the nav, hero, and contact page.">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
-        <Field label="Tagline" value={draft.tagline} onChange={(v) => setDraft({ ...draft, tagline: v })} />
-        <Field label="Location" value={draft.location} onChange={(v) => setDraft({ ...draft, location: v })} />
-        <Field label="Status" value={draft.status} onChange={(v) => setDraft({ ...draft, status: v })} />
-        <Field label="Email" value={draft.email} onChange={(v) => setDraft({ ...draft, email: v })} />
-        <Field label="Phone" value={draft.phone} onChange={(v) => setDraft({ ...draft, phone: v })} />
+        <Field label="Name" value={profile.name} onChange={(v) => setProfile({ ...profile, name: v })} />
+        <Field label="Tagline" value={profile.tagline} onChange={(v) => setProfile({ ...profile, tagline: v })} />
+        <Field label="Location" value={profile.location} onChange={(v) => setProfile({ ...profile, location: v })} />
+        <Field label="Status" value={profile.status} onChange={(v) => setProfile({ ...profile, status: v })} />
+        <Field label="Email" value={profile.email} onChange={(v) => setProfile({ ...profile, email: v })} />
+        <Field label="Phone" value={profile.phone} onChange={(v) => setProfile({ ...profile, phone: v })} />
         <Field
           label="Instagram handle"
-          value={draft.instagramHandle}
-          onChange={(v) => setDraft({ ...draft, instagramHandle: v })}
+          value={profile.instagramHandle}
+          onChange={(v) => setProfile({ ...profile, instagramHandle: v })}
         />
         <Field
           label="Instagram URL"
-          value={draft.instagramUrl}
-          onChange={(v) => setDraft({ ...draft, instagramUrl: v })}
+          value={profile.instagramUrl}
+          onChange={(v) => setProfile({ ...profile, instagramUrl: v })}
         />
         <div className="sm:col-span-2">
-          <Field label="Agency / Representation" value={draft.agency} onChange={(v) => setDraft({ ...draft, agency: v })} />
+          <Field label="Agency / Representation" value={profile.agency} onChange={(v) => setProfile({ ...profile, agency: v })} />
         </div>
       </div>
-      <SaveButton onClick={save} saving={saving} saved={saved} />
     </Section>
   );
 }
 
 function BioSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
-  const [bioShort, setBioShort] = useState(profile.bioShort);
-  const [bioLong, setBioLong] = useState(profile.bioLong);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const save = async () => {
-    setSaving(true);
-    setSaved(false);
-    const content = await patchProfile({ bioShort, bioLong });
-    setProfile(content.profile);
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
   return (
     <Section title="Bio" description="Short bio shows on the homepage. Long bio is the About page, one paragraph per box.">
-      <Field label="Short intro (homepage)" textarea rows={2} value={bioShort} onChange={setBioShort} />
+      <Field
+        label="Short intro (homepage)"
+        textarea
+        rows={2}
+        value={profile.bioShort}
+        onChange={(v) => setProfile({ ...profile, bioShort: v })}
+      />
 
       <div className="mt-5 space-y-3">
         <span className="block text-xs tracking-widest text-neutral-500 uppercase">About page paragraphs</span>
-        {bioLong.map((para, i) => (
+        {profile.bioLong.map((para, i) => (
           <div key={i} className="flex gap-2">
             <textarea
               value={para}
               rows={3}
               onChange={(e) => {
-                const next = [...bioLong];
+                const next = [...profile.bioLong];
                 next[i] = e.target.value;
-                setBioLong(next);
+                setProfile({ ...profile, bioLong: next });
               }}
               className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:ring-0 focus:outline-none"
             />
             <button
               type="button"
-              onClick={() => setBioLong(bioLong.filter((_, idx) => idx !== i))}
+              onClick={() => setProfile({ ...profile, bioLong: profile.bioLong.filter((_, idx) => idx !== i) })}
               className="shrink-0 self-start rounded-md border border-neutral-300 px-3 py-2 text-xs text-neutral-500 hover:border-red-400 hover:text-red-600"
             >
               Remove
@@ -209,32 +233,19 @@ function BioSection({ profile, setProfile }: { profile: Profile; setProfile: (p:
         ))}
         <button
           type="button"
-          onClick={() => setBioLong([...bioLong, ""])}
+          onClick={() => setProfile({ ...profile, bioLong: [...profile.bioLong, ""] })}
           className="text-xs tracking-widest text-neutral-600 uppercase hover:text-neutral-900"
         >
           + Add paragraph
         </button>
       </div>
-
-      <SaveButton onClick={save} saving={saving} saved={saved} />
     </Section>
   );
 }
 
 function StatsSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
-  const [stats, setStats] = useState(profile.stats);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const save = async () => {
-    setSaving(true);
-    setSaved(false);
-    const content = await patchProfile({ stats });
-    setProfile(content.profile);
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
+  const stats = profile.stats;
+  const setStats = (next: Profile["stats"]) => setProfile({ ...profile, stats: next });
 
   return (
     <Section title="Statistics" description="Shown on the About page (height, measurements, etc).">
@@ -278,31 +289,19 @@ function StatsSection({ profile, setProfile }: { profile: Profile; setProfile: (
           + Add stat
         </button>
       </div>
-      <SaveButton onClick={save} saving={saving} saved={saved} />
     </Section>
   );
 }
 
 function SpecialtiesSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
-  const [specialties, setSpecialties] = useState(profile.specialties);
+  const specialties = profile.specialties;
+  const setSpecialties = (next: string[]) => setProfile({ ...profile, specialties: next });
   const [input, setInput] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const addTag = () => {
     const v = input.trim();
     if (v && !specialties.includes(v)) setSpecialties([...specialties, v]);
     setInput("");
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setSaved(false);
-    const content = await patchProfile({ specialties });
-    setProfile(content.profile);
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
   };
 
   return (
@@ -345,7 +344,6 @@ function SpecialtiesSection({ profile, setProfile }: { profile: Profile; setProf
           Add
         </button>
       </div>
-      <SaveButton onClick={save} saving={saving} saved={saved} />
     </Section>
   );
 }
@@ -374,14 +372,16 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
 
   const selectFile = (file: File, which: "hero" | "about") => setCropTarget({ file, which });
 
-  const applyFromLibrary = async (which: "hero" | "about", url: string) => {
+  const applyFromLibrary = (which: "hero" | "about", url: string) => {
     setPickerFor(null);
-    const content = await patchProfile(which === "hero" ? { heroImage: url } : { aboutImage: url });
-    setProfile(content.profile);
+    setProfile(which === "hero" ? { ...profile, heroImage: url } : { ...profile, aboutImage: url });
   };
 
   return (
-    <Section title="Site Photos" description="The homepage hero photo and the About page portrait.">
+    <Section
+      title="Site Photos"
+      description="The homepage hero photo and the About page portrait. Changes here go live when you click Save All Changes below."
+    >
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <p className="mb-2 text-xs tracking-widest text-neutral-500 uppercase">Hero Photo</p>
@@ -489,7 +489,6 @@ function PortfolioSection({
   const [newAlt, setNewAlt] = useState("");
   const [newFeatured, setNewFeatured] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [savingId, setSavingId] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [showPicker, setShowPicker] = useState(false);
 
@@ -532,20 +531,8 @@ function PortfolioSection({
     setNewFeatured(false);
   };
 
-  const updateImage = async (id: string, fields: Partial<PortfolioImage>) => {
+  const updateImage = (id: string, fields: Partial<PortfolioImage>) => {
     setImages(images.map((img) => (img.id === id ? { ...img, ...fields } : img)));
-  };
-
-  const saveImage = async (id: string) => {
-    const img = images.find((i) => i.id === id);
-    if (!img) return;
-    setSavingId(id);
-    await fetch("/api/admin/portfolio", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(img),
-    });
-    setSavingId(null);
   };
 
   const deleteImage = async (id: string) => {
@@ -555,7 +542,10 @@ function PortfolioSection({
   };
 
   return (
-    <Section title="Portfolio Photos" description="Add, edit, or remove the photos in your gallery.">
+    <Section
+      title="Portfolio Photos"
+      description="Add or remove photos any time. Edits to description, category, and featured status go live when you click Save All Changes below."
+    >
       <div className="rounded-md border border-dashed border-neutral-300 p-4">
         <p className="mb-3 text-xs tracking-widest text-neutral-500 uppercase">Add a new photo</p>
         <div className="flex flex-wrap items-center gap-3">
@@ -665,19 +655,11 @@ function PortfolioSection({
                 Featured
               </label>
             </div>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                onClick={() => saveImage(img.id)}
-                disabled={savingId === img.id}
-                className="flex-1 rounded-md bg-neutral-900 py-1.5 text-xs tracking-widest text-white uppercase hover:bg-neutral-700 disabled:opacity-60"
-              >
-                {savingId === img.id ? "Saving…" : "Save"}
-              </button>
+            <div className="mt-2">
               <button
                 type="button"
                 onClick={() => deleteImage(img.id)}
-                className="rounded-md border border-neutral-300 px-3 text-xs text-neutral-500 hover:border-red-400 hover:text-red-600"
+                className="w-full rounded-md border border-neutral-300 py-1.5 text-xs text-neutral-500 hover:border-red-400 hover:text-red-600"
               >
                 Delete
               </button>
