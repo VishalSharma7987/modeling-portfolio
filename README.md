@@ -60,13 +60,4 @@ public/images/           <-- your photos live here (managed via the dashboard)
 
 ## Notes on the contact form
 
-The contact form emails messages straight to you using your own Gmail account — no third-party form service needed. One-time setup:
-
-1. Turn on **2-Step Verification** on your Google account: [myaccount.google.com/security](https://myaccount.google.com/security).
-2. Create an **App Password**: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) — name it anything (e.g. "Portfolio Website") and copy the 16-character password it gives you.
-3. Add two environment variables wherever this site is hosted (on Vercel: Project → Settings → Environment Variables):
-   - `GMAIL_USER` — your Gmail address
-   - `GMAIL_APP_PASSWORD` — the app password from step 2 (not your normal Gmail password)
-4. Redeploy. Messages sent through the contact form will now arrive in your inbox, addressed from your site's contact email (set in the dashboard), with "reply" going straight to the visitor.
-
-If these variables aren't set, the form automatically falls back to opening the visitor's own email app instead (the original behavior) — so the site keeps working either way.
+The public contact form opens the visitor's email app with the message pre-filled (no backend required). If you'd like real form submissions collected without opening email, ask and this can be wired up to a service of your choice.
