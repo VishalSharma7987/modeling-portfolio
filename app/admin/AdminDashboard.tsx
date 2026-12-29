@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SiteContent, Profile, PortfolioImage } from "@/lib/content";
 import { categories, type CategoryId } from "@/lib/categories";
+import ImageCropModal from "./ImageCropModal";
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -349,6 +350,7 @@ function SpecialtiesSection({ profile, setProfile }: { profile: Profile; setProf
 
 function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
   const [uploading, setUploading] = useState<"hero" | "about" | null>(null);
+  const [cropTarget, setCropTarget] = useState<{ file: File; which: "hero" | "about" } | null>(null);
   const heroInput = useRef<HTMLInputElement>(null);
   const aboutInput = useRef<HTMLInputElement>(null);
 
@@ -367,6 +369,8 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
     setProfile(which === "hero" ? { ...profile, heroImage: src } : { ...profile, aboutImage: src });
   };
 
+  const selectFile = (file: File, which: "hero" | "about") => setCropTarget({ file, which });
+
   return (
     <Section title="Site Photos" description="The homepage hero photo and the About page portrait.">
       <div className="grid gap-6 sm:grid-cols-2">
@@ -381,7 +385,11 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "hero")}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) selectFile(f, "hero");
+              e.target.value = "";
+            }}
           />
           <button
             type="button"
@@ -404,7 +412,11 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "about")}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) selectFile(f, "about");
+              e.target.value = "";
+            }}
           />
           <button
             type="button"
@@ -416,6 +428,20 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
           </button>
         </div>
       </div>
+
+      {cropTarget && (
+        <ImageCropModal
+          file={cropTarget.file}
+          aspect={4 / 5}
+          title={cropTarget.which === "hero" ? "Adjust Hero Photo" : "Adjust About Photo"}
+          onCancel={() => setCropTarget(null)}
+          onConfirm={(croppedFile) => {
+            const which = cropTarget.which;
+            setCropTarget(null);
+            upload(croppedFile, which);
+          }}
+        />
+      )}
     </Section>
   );
 }
@@ -433,6 +459,7 @@ function PortfolioSection({
   const [newFeatured, setNewFeatured] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
 
   const addPhoto = async (file: File) => {
     setUploading(true);
@@ -507,7 +534,11 @@ function PortfolioSection({
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) setCropFile(f);
+              e.target.value = "";
+            }}
           />
           <button
             type="button"
@@ -519,6 +550,19 @@ function PortfolioSection({
           </button>
         </div>
       </div>
+
+      {cropFile && (
+        <ImageCropModal
+          file={cropFile}
+          aspect={3 / 4}
+          title="Adjust Portfolio Photo"
+          onCancel={() => setCropFile(null)}
+          onConfirm={(croppedFile) => {
+            setCropFile(null);
+            addPhoto(croppedFile);
+          }}
+        />
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {images.map((img) => (

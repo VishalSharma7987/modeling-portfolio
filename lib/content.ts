@@ -6,7 +6,7 @@ import type { CategoryId } from "./categories";
 const CONTENT_BLOB_PATH = "data/content.json";
 const localFilePath = path.join(process.cwd(), "data", "content.json");
 
-function useBlob(): boolean {
+function blobEnabled(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
@@ -52,7 +52,7 @@ async function readLocalContent(): Promise<SiteContent> {
 }
 
 export async function getContent(): Promise<SiteContent> {
-  if (!useBlob()) return readLocalContent();
+  if (!blobEnabled()) return readLocalContent();
 
   try {
     const info = await head(CONTENT_BLOB_PATH);
@@ -67,7 +67,7 @@ export async function getContent(): Promise<SiteContent> {
 }
 
 export async function saveContent(content: SiteContent): Promise<void> {
-  if (!useBlob()) {
+  if (!blobEnabled()) {
     fs.writeFileSync(localFilePath, JSON.stringify(content, null, 2), "utf-8");
     return;
   }

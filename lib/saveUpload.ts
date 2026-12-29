@@ -13,7 +13,7 @@ const EXT_BY_TYPE: Record<string, string> = {
   "image/avif": ".avif",
 };
 
-function useBlob(): boolean {
+function blobEnabled(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
@@ -35,7 +35,7 @@ export async function saveUploadedImage(file: File, subdir: string): Promise<str
   const ext = EXT_BY_TYPE[file.type];
   const filename = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}${ext}`;
 
-  if (useBlob()) {
+  if (blobEnabled()) {
     const blob = await put(`${subdir}/${filename}`, file, {
       access: "public",
       addRandomSuffix: false,
