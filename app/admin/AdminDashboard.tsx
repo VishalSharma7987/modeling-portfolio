@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { SiteContent, Profile, PortfolioImage } from "@/lib/content";
 import { categories, type CategoryId } from "@/lib/categories";
 import ImageCropModal from "./ImageCropModal";
+import { MediaLibrarySection, MediaPickerModal } from "./MediaLibrary";
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -113,6 +114,7 @@ export default function AdminDashboard({ initial }: { initial: SiteContent }) {
         <SpecialtiesSection profile={profile} setProfile={setProfile} />
         <PhotosSection profile={profile} setProfile={setProfile} />
         <PortfolioSection images={images} setImages={setImages} />
+        <MediaLibrarySection />
       </div>
     </div>
   );
@@ -351,6 +353,7 @@ function SpecialtiesSection({ profile, setProfile }: { profile: Profile; setProf
 function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: (p: Profile) => void }) {
   const [uploading, setUploading] = useState<"hero" | "about" | null>(null);
   const [cropTarget, setCropTarget] = useState<{ file: File; which: "hero" | "about" } | null>(null);
+  const [pickerFor, setPickerFor] = useState<"hero" | "about" | null>(null);
   const heroInput = useRef<HTMLInputElement>(null);
   const aboutInput = useRef<HTMLInputElement>(null);
 
@@ -370,6 +373,12 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
   };
 
   const selectFile = (file: File, which: "hero" | "about") => setCropTarget({ file, which });
+
+  const applyFromLibrary = async (which: "hero" | "about", url: string) => {
+    setPickerFor(null);
+    const content = await patchProfile(which === "hero" ? { heroImage: url } : { aboutImage: url });
+    setProfile(content.profile);
+  };
 
   return (
     <Section title="Site Photos" description="The homepage hero photo and the About page portrait.">
@@ -399,6 +408,13 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
           >
             {uploading === "hero" ? "Uploading…" : "Replace Hero Photo"}
           </button>
+          <button
+            type="button"
+            onClick={() => setPickerFor("hero")}
+            className="mt-2 w-full rounded-md border border-neutral-200 py-2 text-xs tracking-widest text-neutral-500 uppercase hover:border-neutral-900 hover:text-neutral-900"
+          >
+            Choose from Library
+          </button>
         </div>
 
         <div>
@@ -426,8 +442,23 @@ function PhotosSection({ profile, setProfile }: { profile: Profile; setProfile: 
           >
             {uploading === "about" ? "Uploading…" : "Replace About Photo"}
           </button>
+          <button
+            type="button"
+            onClick={() => setPickerFor("about")}
+            className="mt-2 w-full rounded-md border border-neutral-200 py-2 text-xs tracking-widest text-neutral-500 uppercase hover:border-neutral-900 hover:text-neutral-900"
+          >
+            Choose from Library
+          </button>
         </div>
       </div>
+
+      {pickerFor && (
+        <MediaPickerModal
+          title={pickerFor === "hero" ? "Choose Hero Photo" : "Choose About Photo"}
+          onCancel={() => setPickerFor(null)}
+          onSelect={(url) => applyFromLibrary(pickerFor, url)}
+        />
+      )}
 
       {cropTarget && (
         <ImageCropModal
@@ -460,6 +491,7 @@ function PortfolioSection({
   const [uploading, setUploading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [showPicker, setShowPicker] = useState(false);
 
   const addPhoto = async (file: File) => {
     setUploading(true);
@@ -479,6 +511,25 @@ function PortfolioSection({
     setNewAlt("");
     setNewFeatured(false);
     if (fileInput.current) fileInput.current.value = "";
+  };
+
+  const addExistingPhoto = async (src: string) => {
+    setShowPicker(false);
+    setUploading(true);
+    const res = await fetch("/api/admin/portfolio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src, category: newCategory, alt: newAlt, featured: newFeatured }),
+    });
+    setUploading(false);
+    if (!res.ok) {
+      alert("Could not add this photo.");
+      return;
+    }
+    const newImage = await res.json();
+    setImages([...images, newImage]);
+    setNewAlt("");
+    setNewFeatured(false);
   };
 
   const updateImage = async (id: string, fields: Partial<PortfolioImage>) => {
@@ -548,8 +599,24 @@ function PortfolioSection({
           >
             {uploading ? "Uploading…" : "Choose Photo"}
           </button>
+          <button
+            type="button"
+            onClick={() => setShowPicker(true)}
+            disabled={uploading}
+            className="rounded-md border border-neutral-300 px-5 py-2 text-xs tracking-[0.2em] text-neutral-700 uppercase hover:border-neutral-900 disabled:opacity-60"
+          >
+            Choose from Library
+          </button>
         </div>
       </div>
+
+      {showPicker && (
+        <MediaPickerModal
+          title="Choose Portfolio Photo"
+          onCancel={() => setShowPicker(false)}
+          onSelect={addExistingPhoto}
+        />
+      )}
 
       {cropFile && (
         <ImageCropModal
